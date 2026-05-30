@@ -1,0 +1,1495 @@
+{
+  "info": {
+    "_postman_id": "b6a6a2c1-0f40-4dd0-a9c4-8fb0669ce001",
+    "name": "WebApiFarmaAhorro - Requerimientos",
+    "description": "Coleccion Postman para validar CRUD, reglas de negocio, filtros, ordenamiento y paginacion de la API en localhost:8080.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "00 - Inicializar datos dinamicos",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "exec": [
+              "const now = Date.now();",
+              "const suffix = now.toString();",
+              "const iso = (minutes) => new Date(now + minutes * 60000).toISOString();",
+              "",
+              "pm.collectionVariables.set('runSuffix', suffix);",
+              "pm.collectionVariables.set('activeDoctorName', `Dr Active ${suffix}`);",
+              "pm.collectionVariables.set('updatedDoctorName', `Dr Active Updated ${suffix}`);",
+              "pm.collectionVariables.set('inactiveDoctorName', `Dr Inactive ${suffix}`);",
+              "pm.collectionVariables.set('deletableDoctorName', `Dr Delete ${suffix}`);",
+              "pm.collectionVariables.set('patientName', `Patient ${suffix}`);",
+              "pm.collectionVariables.set('updatedPatientName', `Patient Updated ${suffix}`);",
+              "pm.collectionVariables.set('futureStart', iso(1440));",
+              "pm.collectionVariables.set('futureOverlap', iso(1470));",
+              "pm.collectionVariables.set('futureLater', iso(1620));",
+              "pm.collectionVariables.set('futureCompleted', iso(2880));",
+              "pm.collectionVariables.set('futureFrom', iso(1200));",
+              "pm.collectionVariables.set('futureTo', iso(3200));",
+              "pm.collectionVariables.set('pastDate', new Date(now - 60000).toISOString());",
+              "",
+              "['activeDoctorId', 'inactiveDoctorId', 'deletableDoctorId', 'appointmentId', 'reopenedAppointmentId', 'completedAppointmentId'].forEach((key) => pm.collectionVariables.unset(key));"
+            ],
+            "type": "text/javascript"
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('API responde correctamente', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test('La respuesta de doctores es un arreglo', function () {",
+              "  pm.expect(pm.response.json()).to.be.an('array');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/doctors",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "doctors"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "Doctores",
+      "item": [
+        {
+          "name": "Crear doctor activo - 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Doctor activo creado con campos requeridos', function () {",
+                  "  pm.expect(json.id).to.be.a('number');",
+                  "  pm.expect(json.name).to.eql(pm.collectionVariables.get('activeDoctorName'));",
+                  "  pm.expect(json.specialty).to.eql('Cardiology');",
+                  "  pm.expect(json.isActive).to.eql(true);",
+                  "  pm.expect(json.createdAt).to.exist;",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('activeDoctorId', json.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{activeDoctorName}}\",\n  \"specialty\": \"Cardiology\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear doctor inactivo - 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Doctor inactivo creado', function () {",
+                  "  pm.expect(json.id).to.be.a('number');",
+                  "  pm.expect(json.isActive).to.eql(false);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('inactiveDoctorId', json.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{inactiveDoctorName}}\",\n  \"specialty\": \"Dermatology\",\n  \"isActive\": false\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear doctor para eliminar - 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Doctor eliminable creado', function () {",
+                  "  pm.expect(json.id).to.be.a('number');",
+                  "  pm.expect(json.isActive).to.eql(true);",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('deletableDoctorId', json.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{deletableDoctorName}}\",\n  \"specialty\": \"Pediatrics\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar doctor sin nombre - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta contiene detalle de validacion', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.exist;",
+                  "  pm.expect(json.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"\",\n  \"specialty\": \"General Medicine\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar doctor sin especialidad - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta contiene status 400', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Doctor Without Specialty\",\n  \"specialty\": \"\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener todos los doctores - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('La lista contiene el doctor activo creado', function () {",
+                  "  const doctors = pm.response.json();",
+                  "  const activeDoctorId = Number(pm.collectionVariables.get('activeDoctorId'));",
+                  "  pm.expect(doctors).to.be.an('array');",
+                  "  pm.expect(doctors.some((doctor) => doctor.id === activeDoctorId)).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener doctor por ID - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Retorna el doctor solicitado', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('activeDoctorId')));",
+                  "  pm.expect(json.name).to.eql(pm.collectionVariables.get('activeDoctorName'));",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{activeDoctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{activeDoctorId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar doctor - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Doctor actualizado correctamente', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('activeDoctorId')));",
+                  "  pm.expect(json.name).to.eql(pm.collectionVariables.get('updatedDoctorName'));",
+                  "  pm.expect(json.specialty).to.eql('Internal Medicine');",
+                  "  pm.expect(json.isActive).to.eql(true);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{updatedDoctorName}}\",\n  \"specialty\": \"Internal Medicine\",\n  \"isActive\": true\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{activeDoctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{activeDoctorId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener doctor inexistente - 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta ProblemDetails', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.exist;",
+                  "  pm.expect(json.status).to.eql(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar doctor sin citas futuras activas - 204",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 204 No Content', function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{deletableDoctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{deletableDoctorId}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Citas",
+      "item": [
+        {
+          "name": "Crear cita programada - 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Cita creada con status Scheduled', function () {",
+                  "  pm.expect(json.id).to.be.a('number');",
+                  "  pm.expect(json.doctorId).to.eql(Number(pm.collectionVariables.get('activeDoctorId')));",
+                  "  pm.expect(json.patientName).to.eql(pm.collectionVariables.get('patientName'));",
+                  "  pm.expect(json.durationMinutes).to.eql(60);",
+                  "  pm.expect(json.status).to.eql('Scheduled');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('appointmentId', json.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"{{patientName}}\",\n  \"appointmentDate\": \"{{futureStart}}\",\n  \"durationMinutes\": 60,\n  \"status\": \"Scheduled\",\n  \"notes\": \"Initial scheduled appointment\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar traslape de cita - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Conflicto por traslape', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.eql('Appointment overlap');",
+                  "  pm.expect(json.status).to.eql(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"Overlap Patient {{runSuffix}}\",\n  \"appointmentDate\": \"{{futureOverlap}}\",\n  \"durationMinutes\": 60,\n  \"status\": \"Scheduled\",\n  \"notes\": \"This request must fail because it overlaps\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar doctor inactivo no agenda - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Conflicto por doctor inactivo', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.eql('Inactive doctor');",
+                  "  pm.expect(json.status).to.eql(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{inactiveDoctorId}},\n  \"patientName\": \"Inactive Doctor Patient {{runSuffix}}\",\n  \"appointmentDate\": \"{{futureLater}}\",\n  \"durationMinutes\": 30,\n  \"status\": \"Scheduled\",\n  \"notes\": \"This request must fail because doctor is inactive\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar cita sin paciente - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta de validacion', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"\",\n  \"appointmentDate\": \"{{futureLater}}\",\n  \"durationMinutes\": 30,\n  \"status\": \"Scheduled\",\n  \"notes\": \"Invalid patient name\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar cita en fecha pasada - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta de validacion', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"Past Date Patient {{runSuffix}}\",\n  \"appointmentDate\": \"{{pastDate}}\",\n  \"durationMinutes\": 30,\n  \"status\": \"Scheduled\",\n  \"notes\": \"Invalid past date\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar duracion cero - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta de validacion', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"Invalid Duration Patient {{runSuffix}}\",\n  \"appointmentDate\": \"{{futureLater}}\",\n  \"durationMinutes\": 0,\n  \"status\": \"Scheduled\",\n  \"notes\": \"Invalid duration\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar status invalido - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta de validacion', function () {",
+                  "  pm.expect(pm.response.json().status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"Invalid Status Patient {{runSuffix}}\",\n  \"appointmentDate\": \"{{futureLater}}\",\n  \"durationMinutes\": 30,\n  \"status\": \"Pending\",\n  \"notes\": \"Invalid status\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener cita por ID - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Retorna la cita solicitada', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('appointmentId')));",
+                  "  pm.expect(json.status).to.eql('Scheduled');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Obtener cita inexistente - 404",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 404 Not Found', function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta ProblemDetails', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.exist;",
+                  "  pm.expect(json.status).to.eql(404);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/999999",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "999999"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar citas por status y doctor - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta paginada valida', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.total).to.be.a('number');",
+                  "  pm.expect(json.page).to.eql(1);",
+                  "  pm.expect(json.pageSize).to.eql(10);",
+                  "});",
+                  "",
+                  "pm.test('Todos los registros cumplen filtros', function () {",
+                  "  const doctorId = Number(pm.collectionVariables.get('activeDoctorId'));",
+                  "  pm.response.json().data.forEach((appointment) => {",
+                  "    pm.expect(appointment.doctorId).to.eql(doctorId);",
+                  "    pm.expect(appointment.status).to.eql('Scheduled');",
+                  "  });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments?status=Scheduled&doctorId={{activeDoctorId}}&page=1&pageSize=10&sortBy=appointmentDate&sortOrder=asc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Scheduled"
+                },
+                {
+                  "key": "doctorId",
+                  "value": "{{activeDoctorId}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "10"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "appointmentDate"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "asc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Filtrar citas por paciente y rango de fechas - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Respuesta paginada con pageSize maximo 50', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.data).to.be.an('array');",
+                  "  pm.expect(json.page).to.eql(1);",
+                  "  pm.expect(json.pageSize).to.eql(50);",
+                  "});",
+                  "",
+                  "pm.test('Los registros contienen el nombre de paciente buscado', function () {",
+                  "  const patientName = pm.collectionVariables.get('patientName');",
+                  "  pm.response.json().data.forEach((appointment) => {",
+                  "    pm.expect(appointment.patientName).to.include(patientName);",
+                  "  });",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments?patientName={{patientName}}&appointmentDateFrom={{futureFrom}}&appointmentDateTo={{futureTo}}&page=1&pageSize=100&sortBy=createdAt&sortOrder=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "patientName",
+                  "value": "{{patientName}}"
+                },
+                {
+                  "key": "appointmentDateFrom",
+                  "value": "{{futureFrom}}"
+                },
+                {
+                  "key": "appointmentDateTo",
+                  "value": "{{futureTo}}"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "pageSize",
+                  "value": "100"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "createdAt"
+                },
+                {
+                  "key": "sortOrder",
+                  "value": "desc"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar filtro status invalido - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Mensaje de status invalido', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.eql('Invalid status');",
+                  "  pm.expect(json.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments?status=Pending",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "Pending"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validar sortBy invalido - 400",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 400 Bad Request', function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test('Mensaje de sortBy invalido', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.eql('Invalid sortBy');",
+                  "  pm.expect(json.status).to.eql(400);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments?sortBy=patientName",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "sortBy",
+                  "value": "patientName"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Actualizar cita programada - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Cita actualizada correctamente', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('appointmentId')));",
+                  "  pm.expect(json.patientName).to.eql(pm.collectionVariables.get('updatedPatientName'));",
+                  "  pm.expect(json.durationMinutes).to.eql(45);",
+                  "  pm.expect(json.status).to.eql('Scheduled');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"{{updatedPatientName}}\",\n  \"appointmentDate\": \"{{futureLater}}\",\n  \"durationMinutes\": 45,\n  \"status\": \"Scheduled\",\n  \"notes\": \"Rescheduled appointment\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Eliminar doctor con citas futuras activas - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Conflicto por citas futuras activas', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.eql('Doctor has future active appointments');",
+                  "  pm.expect(json.status).to.eql(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/doctors/{{activeDoctorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "doctors",
+                "{{activeDoctorId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cancelar cita programada - 200",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 200 OK', function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test('Cita queda cancelada', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.id).to.eql(Number(pm.collectionVariables.get('appointmentId')));",
+                  "  pm.expect(json.status).to.eql('Cancelled');",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{appointmentId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{appointmentId}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Cita cancelada no bloquea horario - 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Nueva cita usa horario de cita cancelada', function () {",
+                  "  pm.expect(json.id).to.be.a('number');",
+                  "  pm.expect(json.status).to.eql('Scheduled');",
+                  "  pm.expect(json.appointmentDate).to.eql(pm.collectionVariables.get('futureLater'));",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('reopenedAppointmentId', json.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"Reopened Slot Patient {{runSuffix}}\",\n  \"appointmentDate\": \"{{futureLater}}\",\n  \"durationMinutes\": 45,\n  \"status\": \"Scheduled\",\n  \"notes\": \"Cancelled appointments must not block this slot\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Crear cita completada - 201",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 201 Created', function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "const json = pm.response.json();",
+                  "pm.test('Cita completada creada', function () {",
+                  "  pm.expect(json.id).to.be.a('number');",
+                  "  pm.expect(json.status).to.eql('Completed');",
+                  "});",
+                  "",
+                  "pm.collectionVariables.set('completedAppointmentId', json.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"Completed Patient {{runSuffix}}\",\n  \"appointmentDate\": \"{{futureCompleted}}\",\n  \"durationMinutes\": 30,\n  \"status\": \"Completed\",\n  \"notes\": \"Used to validate completed appointment rules\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "No modificar cita completada - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Conflicto por cita completada', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.eql('Completed appointment');",
+                  "  pm.expect(json.status).to.eql(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"doctorId\": {{activeDoctorId}},\n  \"patientName\": \"Completed Patient Updated {{runSuffix}}\",\n  \"appointmentDate\": \"{{futureCompleted}}\",\n  \"durationMinutes\": 30,\n  \"status\": \"Scheduled\",\n  \"notes\": \"This update must fail\"\n}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{completedAppointmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{completedAppointmentId}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "No cancelar cita completada - 409",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Status 409 Conflict', function () {",
+                  "  pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test('Conflicto por cita completada', function () {",
+                  "  const json = pm.response.json();",
+                  "  pm.expect(json.title).to.eql('Completed appointment');",
+                  "  pm.expect(json.status).to.eql(409);",
+                  "});"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/appointments/{{completedAppointmentId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "appointments",
+                "{{completedAppointmentId}}",
+                "cancel"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080",
+      "type": "string"
+    },
+    {
+      "key": "runSuffix",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "activeDoctorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "inactiveDoctorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "deletableDoctorId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "appointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "reopenedAppointmentId",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "completedAppointmentId",
+      "value": "",
+      "type": "string"
+    }
+  ]
+}
